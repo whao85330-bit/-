@@ -1,0 +1,511 @@
+<!doctype html>
+<html lang="zh-CN">
+  <head>
+    <meta charset="UTF-8" />
+    <meta name="viewport" content="width=device-width, initial-scale=1.0" />
+    <title>UI 设计验收平台原型</title>
+    <link rel="stylesheet" href="./styles.css?v=20260603-particles-classic" />
+  </head>
+  <body>
+    <section class="home-page" id="homePage">
+      <canvas id="homeParticleCanvas" class="home-particle-canvas" aria-hidden="true"></canvas>
+      <nav class="home-nav" aria-label="首页导航">
+        <div class="brand compact">
+          <div class="brand-mark">QA</div>
+          <div>
+            <h1>Duer OS Design QA</h1>
+            <p>Visual acceptance workspace</p>
+          </div>
+        </div>
+        <button id="navEnterWorkspaceBtn" class="ghost-button">进入工作台</button>
+      </nav>
+
+      <main class="home-hero">
+        <h2>Design <span class="qa-gradient-text">QA</span></h2>
+        <p>
+          把设计稿、开发截图和 token 信息拆成清晰的验收流程，按错位像素、样式差异等维度生成可复核的问题清单。
+        </p>
+        <div class="home-actions">
+          <button id="enterWorkspaceBtn" class="hero-cta-button">开始验收</button>
+        </div>
+      </main>
+
+      <section class="home-preview" id="workflowPreview" aria-label="验收流程预览">
+        <article>
+          <span>01</span>
+          <strong>导入材料</strong>
+          <p>上传设计稿图片和开发截图，Figma 链接作为备用预览。</p>
+        </article>
+        <article>
+          <span>02</span>
+          <strong>问题清单</strong>
+          <p>按错位像素、颜色圆角透明度等样式差异拆开，减少序号混乱。</p>
+        </article>
+        <article>
+          <span>03</span>
+          <strong>复核并导出</strong>
+          <p>在问题位置生成框选、引导线和序号，整理成验收报告。</p>
+        </article>
+      </section>
+    </section>
+
+    <main class="app-shell workspace-page" id="workspacePage">
+      <aside class="sidebar" aria-label="页面列表">
+        <div class="brand">
+          <div class="brand-mark">QA</div>
+          <div>
+            <h1>设计验收台</h1>
+            <p>Design QA Workspace</p>
+          </div>
+        </div>
+        <button id="backHomeBtn" class="ghost-button back-home-button">返回首页</button>
+
+        <section class="panel upload-panel">
+          <h2>1. 导入验收材料</h2>
+          <label class="upload-card">
+            <input id="designUpload" type="file" accept="image/*" />
+            <span class="upload-icon">D</span>
+            <strong>设计稿截图</strong>
+            <small id="designFileName">推荐，用于自动检测</small>
+          </label>
+          <label class="upload-card">
+            <input id="devUpload" type="file" accept="image/*" />
+            <span class="upload-icon">P</span>
+            <strong>开发页面截图</strong>
+            <small id="devFileName">未上传</small>
+          </label>
+        </section>
+
+        <section class="panel figma-panel">
+          <details>
+            <summary>Figma 数据源</summary>
+            <div class="figma-panel-body">
+              <div class="figma-link-row">
+                <input id="figmaUrlInput" type="url" placeholder="粘贴 Figma 设计稿链接" />
+                <button id="parseFigmaBtn" class="ghost-button">识别</button>
+              </div>
+              <div class="figma-token-row">
+                <input id="figmaTokenInput" type="password" placeholder="Figma API Token，仅当前页面使用，不保存" />
+                <button id="readFigmaTokensBtn" class="primary-button">读取图层</button>
+              </div>
+              <div id="figmaInfo" class="figma-info">
+                <span>粘贴具体画板链接并填写 API Token 后，可读取图层结构、bbox、颜色、字号、圆角和间距。</span>
+              </div>
+              <div id="figmaTokenPanel" class="figma-token-panel">
+                <span>读取后将在这里展示真实图层 token。</span>
+              </div>
+            </div>
+          </details>
+        </section>
+
+        <section class="panel page-panel">
+          <div class="panel-title-row">
+            <h2>验收页面</h2>
+            <button class="icon-button" id="addPageBtn" title="新增页面">+</button>
+          </div>
+          <div class="page-list" id="pageList"></div>
+        </section>
+      </aside>
+
+      <section class="workspace">
+        <nav class="workspace-tabs" aria-label="验收类型">
+          <button class="active" data-workspace-tab="visual">视觉验收</button>
+          <button data-workspace-tab="css">CSS验收</button>
+        </nav>
+
+        <div class="workspace-tab-page active" data-workspace-page="visual">
+          <header class="topbar">
+            <div>
+              <p class="eyebrow">视觉验收</p>
+              <h2 id="currentPageTitle">上传设计图和开发图</h2>
+            </div>
+            <div class="toolbar" aria-label="视图工具">
+              <span class="check-status" id="checkStatus">等待检测</span>
+              <label class="density-control">精细度 <input id="densitySlider" type="range" min="1" max="3" value="3" /></label>
+              <div class="segmented visual-mode-toggle" role="tablist" aria-label="对比模式">
+                <button class="active" data-view="compare">左右</button>
+                <button data-view="overlay">叠加</button>
+                <button data-view="diff">差异</button>
+              </div>
+              <button id="runCheckBtn" class="primary-button">自动检测</button>
+              <button id="exportBtn" class="ghost-button">导出报告</button>
+            </div>
+          </header>
+
+          <section class="flow-panel" aria-label="验收流程">
+          <div class="flow-step active">
+            <span>1</span>
+            <strong>导入设计稿</strong>
+            <small>上传设计稿图片</small>
+          </div>
+          <div class="flow-step">
+            <span>2</span>
+            <strong>上传开发截图</strong>
+            <small>页面截图或截图包</small>
+          </div>
+          <div class="flow-step">
+            <span>3</span>
+            <strong>查看问题</strong>
+            <small>复核并导出报告</small>
+          </div>
+          </section>
+
+          <section class="workspace-control-panel" aria-label="验收控制台">
+          <div class="handoff-panel" aria-label="当前验收指引">
+            <div class="handoff-copy">
+              <p class="eyebrow">下一步</p>
+              <h3 id="workflowTitle">先导入设计稿</h3>
+              <p id="workflowHint">上传设计稿图片后，可以直接和开发截图做像素级差异检测，并生成标注和报告。</p>
+            </div>
+            <div class="readiness-list" aria-label="材料状态">
+              <span id="readinessDesign">设计稿缺失</span>
+              <span id="readinessDev">开发截图缺失</span>
+              <span id="readinessMode">自动检测未就绪</span>
+            </div>
+            <button id="primaryActionBtn" class="primary-button">选择设计稿截图</button>
+          </div>
+
+          <div class="dimension-panel" aria-label="验收维度拆分">
+            <div class="dimension-copy">
+              <p class="eyebrow">验收问题</p>
+              <h3 id="dimensionTitle">按维度拆分问题</h3>
+              <p id="dimensionHint">检测后会按错位、内容和样式维度拆分问题，避免同一个画面里出现过多序号。</p>
+            </div>
+            <div class="dimension-tabs" role="tablist" aria-label="标注维度">
+              <button class="active" data-dimension="layout">错位像素 <span id="layoutIssueCount">0</span></button>
+              <button data-dimension="content">内容差异 <span id="contentIssueCount">0</span></button>
+              <button data-dimension="style">样式差异 <span id="styleIssueCount">0</span></button>
+              <button data-dimension="all">全部问题 <span id="allIssueCount">0</span></button>
+            </div>
+          </div>
+          </section>
+
+          <section class="structure-qa-panel" aria-label="结构化验收可视化">
+            <article>
+              <div class="panel-title-row">
+                <h2>模块地图</h2>
+                <span id="moduleMapCount" class="qa-chip">0 modules</span>
+              </div>
+              <div id="moduleMapList" class="structure-list"></div>
+            </article>
+            <article>
+              <div class="panel-title-row">
+                <h2>组件识别</h2>
+                <span id="componentMapCount" class="qa-chip">0 components</span>
+              </div>
+              <div id="componentMapList" class="structure-list"></div>
+            </article>
+            <article>
+              <div class="panel-title-row">
+                <h2>聚类与置信度</h2>
+                <span id="confidenceSummary" class="qa-chip">待检测</span>
+              </div>
+              <div id="confidenceList" class="structure-list"></div>
+            </article>
+          </section>
+
+          <section class="review-canvas" id="reviewCanvas">
+          <div class="compare-view active" id="compareView">
+            <article class="image-stage">
+              <div class="stage-header">
+                <span>设计稿</span>
+                <small id="designMeta">等待上传</small>
+              </div>
+              <div class="image-frame" id="designFrame">
+                <img id="designImage" alt="设计稿截图" />
+                <iframe id="figmaDesignPreview" class="figma-design-preview" title="Figma 设计稿预览" loading="lazy" allowfullscreen></iframe>
+                <div id="figmaStructurePreview" class="figma-structure-preview" aria-label="Figma 结构渲染预览"></div>
+                <div class="figma-frame-note" id="figmaFrameNote">正在加载 Figma 画板预览...</div>
+                <div id="designPinsLayer" class="pins-layer design-pins-layer"></div>
+                <div class="empty-state upload-empty-state">
+                  <button id="designUploadCta" type="button" class="upload-window-button">上传设计图</button>
+                </div>
+              </div>
+            </article>
+            <article class="image-stage">
+              <div class="stage-header">
+                <span>开发截图</span>
+                <small id="devMeta">等待上传</small>
+              </div>
+              <div class="image-frame" id="devFrame">
+                <img id="devImage" alt="开发页面截图" />
+                <div id="pinsLayer" class="pins-layer"></div>
+                <div class="empty-state upload-empty-state">
+                  <button id="devUploadCta" type="button" class="upload-window-button">上传开发图</button>
+                </div>
+              </div>
+            </article>
+          </div>
+
+          <div class="overlay-view" id="overlayView">
+            <div class="stage-header">
+              <span>叠加对比</span>
+              <label class="slider-label">开发截图透明度 <input id="opacitySlider" type="range" min="0" max="100" value="54" /></label>
+            </div>
+            <div class="overlay-frame" id="overlayFrame">
+              <img id="overlayDesign" alt="设计稿叠加层" />
+              <iframe id="overlayFigma" class="overlay-figma" title="Figma 叠加预览" loading="lazy" allowfullscreen></iframe>
+              <img id="overlayDev" alt="开发截图叠加层" />
+              <div class="empty-state">上传两张截图后查看叠加效果</div>
+            </div>
+          </div>
+
+          <div class="diff-view" id="diffView">
+            <div class="stage-header">
+              <span>差异热区</span>
+              <small>以开发截图为底图，叠加设计稿轮廓和差异框</small>
+            </div>
+            <div class="diff-grid" id="diffGrid"></div>
+          </div>
+          </section>
+        </div>
+
+        <div class="workspace-tab-page annotation-page" data-workspace-page="annotation">
+          <header class="topbar annotation-topbar">
+            <div>
+              <p class="eyebrow">平台内交付页</p>
+              <h2>结构化验收标注</h2>
+            </div>
+            <div class="toolbar">
+              <span class="check-status" id="annotationStatus">等待检测结果</span>
+              <button id="annotationRunBtn" class="primary-button">生成标注页</button>
+              <button id="annotationExportBtn" class="ghost-button">导出修复清单</button>
+            </div>
+          </header>
+
+          <section class="annotation-source-panel" aria-label="源数据接入">
+            <article>
+              <span>Source A</span>
+              <strong>设计源</strong>
+              <p>当前使用上传的设计稿截图。后续可接入 Figma API，直接读取图层、组件、样式 token 和 bbox。</p>
+            </article>
+            <article>
+              <span>Source B</span>
+              <strong>开发源</strong>
+              <p>当前使用开发截图。后续可接入 DOM / Storybook / Android res，生成开发侧 UI Tree。</p>
+            </article>
+            <article>
+              <span>Engine</span>
+              <strong>结构化比对</strong>
+              <p>先定位模块与组件，再用规则引擎输出问题。序号、框选和修复任务在平台内完成。</p>
+            </article>
+          </section>
+
+          <section class="annotation-workspace" aria-label="验收标注画板">
+            <article class="annotation-shot-card">
+              <div class="stage-header">
+                <span>设计稿</span>
+                <small id="annotationDesignMeta">等待上传</small>
+              </div>
+              <div class="annotation-shot-frame" id="annotationDesignFrame">
+                <img id="annotationDesignImage" alt="标注页设计稿" />
+                <div id="annotationDesignPins" class="annotation-pin-layer"></div>
+                <div class="empty-state">上传设计稿截图后显示</div>
+              </div>
+            </article>
+
+            <article class="annotation-shot-card">
+              <div class="stage-header">
+                <span>开发截图</span>
+                <small id="annotationDevMeta">等待上传</small>
+              </div>
+              <div class="annotation-shot-frame" id="annotationDevFrame">
+                <img id="annotationDevImage" alt="标注页开发截图" />
+                <div id="annotationDevPins" class="annotation-pin-layer"></div>
+                <div class="empty-state">上传开发截图后显示</div>
+              </div>
+            </article>
+
+            <aside class="annotation-issue-panel">
+              <div class="panel-title-row">
+                <h2>问题清单</h2>
+                <span id="annotationIssueSummary" class="qa-chip">0 issues</span>
+              </div>
+              <div id="annotationIssueList" class="annotation-issue-list">
+                <div class="issue-empty">上传两张截图并运行检测后，这里会生成可交付给开发的修复任务。</div>
+              </div>
+            </aside>
+          </section>
+        </div>
+
+        <div class="workspace-tab-page css-qa-page" data-workspace-page="css">
+          <header class="topbar css-qa-header">
+            <div>
+              <p class="eyebrow">结构化 CSS 验收</p>
+              <h2>设计 Token 规则引擎</h2>
+            </div>
+            <div class="toolbar">
+              <span class="check-status" id="cssQaStatus">等待规则验收</span>
+              <button id="runCssQaBtn" class="primary-button">运行 CSS 验收</button>
+              <button id="exportCssQaBtn" class="ghost-button">导出任务</button>
+            </div>
+          </header>
+
+          <section class="css-pipeline" aria-label="结构化验收流程">
+            <article class="active"><span>01</span><strong>UI 结构树</strong><small>解析设计与实现节点</small></article>
+            <article><span>02</span><strong>模块切分</strong><small>头部 / 卡片 / 弹窗</small></article>
+            <article><span>03</span><strong>组件匹配</strong><small>按钮 / 卡片 / 文本</small></article>
+            <article><span>04</span><strong>规则引擎</strong><small>Token / 间距 / 圆角</small></article>
+            <article><span>05</span><strong>问题任务</strong><small>结构化修复任务</small></article>
+          </section>
+
+          <section class="css-qa-grid">
+            <article class="panel css-input-panel">
+              <div class="panel-title-row">
+                <h2>设计 Token</h2>
+                <span class="qa-chip">设计预期</span>
+              </div>
+              <textarea id="cssDesignTokenInput" rows="12" spellcheck="false" placeholder="粘贴 Figma 画板 CSS / Design Token"></textarea>
+            </article>
+
+            <article class="panel css-input-panel">
+              <div class="panel-title-row">
+                <h2>开发 CSS / Android res</h2>
+                <span class="file-import-row css-file-import">
+                  <input id="cssDevFilesInput" type="file" accept=".xml,.css,.txt,.json" multiple />
+                  <button id="chooseCssDevFilesBtn" type="button" class="ghost-button">选择 res/XML 文件</button>
+                </span>
+              </div>
+              <textarea id="cssDevInput" rows="12" spellcheck="false" placeholder="粘贴开发 CSS，或选择 Android res / XML 文件"></textarea>
+            </article>
+
+            <article class="panel css-rule-panel">
+              <h2>容忍阈值</h2>
+              <div class="tolerance-list">
+                <label>间距 <input id="spacingToleranceInput" type="number" value="4" /> px</label>
+                <label>圆角 <input id="radiusToleranceInput" type="number" value="2" /> px</label>
+                <label>字号 <input id="fontToleranceInput" type="number" value="1" /> px</label>
+                <label>颜色 <input id="colorToleranceInput" type="number" value="3" /> %</label>
+              </div>
+              <div class="rule-note">
+                <strong>确定性规则引擎</strong>
+                <span>小于容忍阈值不生成问题，AI 只负责解释和任务文案。</span>
+              </div>
+            </article>
+          </section>
+
+          <section class="panel css-preview-panel">
+            <div class="panel-title-row">
+              <h2>效果预览</h2>
+              <span id="cssPreviewStatus" class="qa-chip">等待解析</span>
+            </div>
+            <div class="css-preview-grid">
+              <article class="css-preview-card">
+                <div class="stage-header">
+                  <span>设计 CSS 解析</span>
+                  <small id="cssDesignPreviewMeta">粘贴画板 CSS 后解析</small>
+                </div>
+                <div id="cssDesignPreview" class="css-preview-canvas"></div>
+              </article>
+              <article class="css-preview-card">
+                <div class="stage-header">
+                  <span>开发 RES 解析</span>
+                  <small id="cssDevPreviewMeta">选择 RES / CSS 后解析</small>
+                </div>
+                <div id="cssDevPreview" class="css-preview-canvas"></div>
+              </article>
+            </div>
+          </section>
+
+          <section class="panel structured-issues-panel">
+            <div class="panel-title-row">
+              <h2>结构化问题</h2>
+              <span id="cssIssueSummary" class="qa-chip">0 个问题</span>
+            </div>
+            <div id="cssIssueList" class="structured-issue-list">
+              <div class="issue-empty">运行 CSS 验收后生成模块、组件、位置、设计预期、开发实际、容忍阈值和修复建议。</div>
+            </div>
+          </section>
+        </div>
+      </section>
+
+      <aside class="inspector" aria-label="问题面板">
+        <section class="panel conclusion-panel">
+          <p class="eyebrow">验收结论</p>
+          <h2 id="conclusionTitle">等待材料</h2>
+          <p id="conclusionText">导入设计稿和开发截图后，这里会汇总可验收范围、发现的问题和下一步建议。</p>
+          <div class="conclusion-chips" id="conclusionChips">
+            <span>截图比对未开始</span>
+          </div>
+        </section>
+
+        <section class="panel score-panel">
+          <p class="eyebrow">验收评分</p>
+          <div class="score-row">
+            <strong id="scoreValue">86</strong>
+            <span>分</span>
+          </div>
+          <div class="score-meter"><span id="scoreBar"></span></div>
+          <div class="metrics">
+            <div><strong id="issueCount">4</strong><span>问题</span></div>
+            <div><strong id="passCount">12</strong><span>通过</span></div>
+            <div><strong id="riskCount">2</strong><span>高优</span></div>
+          </div>
+        </section>
+
+        <section class="panel form-panel">
+          <h2>3. 复核并添加标注</h2>
+          <label>
+            问题类型
+            <select id="issueType">
+              <option>颜色不一致</option>
+              <option>字号异常</option>
+              <option>间距偏差</option>
+              <option>圆角/阴影错误</option>
+              <option>文案或换行问题</option>
+            </select>
+          </label>
+          <label>
+            问题描述
+            <textarea id="issueText" rows="3" placeholder="例如：按钮主色偏深，和设计稿 #236CFF 不一致"></textarea>
+          </label>
+          <div class="form-row">
+            <select id="issuePriority" aria-label="优先级">
+              <option>高</option>
+              <option selected>中</option>
+              <option>低</option>
+            </select>
+            <button id="addIssueBtn" class="primary-button">添加问题</button>
+          </div>
+        </section>
+
+        <section class="panel issues-panel">
+          <div class="panel-title-row">
+            <h2>问题清单</h2>
+            <button class="text-button" id="clearIssuesBtn">清空</button>
+          </div>
+          <div class="issue-list" id="issueList"></div>
+        </section>
+
+        <section class="panel token-compare-panel">
+          <details>
+            <summary>高级比对：设计 / 开发 token</summary>
+            <div class="advanced-body">
+              <div class="panel-title-row">
+                <h2>Token 比对</h2>
+                <button id="compareTokensBtn" class="text-button">生成</button>
+              </div>
+              <label>
+                设计 token / CSS
+                <textarea id="designTokenInput" rows="5" placeholder="粘贴 Figma token、CSS 或 key:value"></textarea>
+              </label>
+              <label>
+                开发 token / XML
+                <span class="file-import-row">
+                  <input id="devTokenFilesInput" type="file" accept=".xml,.css,.txt,.json" multiple />
+                  <button id="chooseDevTokenFilesBtn" type="button" class="ghost-button">选择 XML / res 文件</button>
+                </span>
+                <textarea id="devTokenInput" rows="5" placeholder="粘贴 Android XML、CSS 或开发 token"></textarea>
+              </label>
+              <div id="tokenCompareResult" class="token-compare-result">
+                粘贴设计和开发 token 后生成差异表。
+              </div>
+            </div>
+          </details>
+        </section>
+      </aside>
+    </main>
+
+    <script src="./app.js?v=20260603-figma-api-proxy"></script>
+  </body>
+</html>
